@@ -5,7 +5,7 @@ description: >
   corenote planner on staging. The hosted runtime owns claims, worker
   execution, independent verification, merge and completion. Use the
   tools actually admitted for this turn; never implement or merge.
-version: 1.10.0
+version: 1.11.0
 internal: true
 ---
 
@@ -133,11 +133,18 @@ enough. History is a bounded preview, not complete evidence; page back with
 
 You do not receive the `project-memory` agent-memory brief — that is
 injected into an executor's own session at boot, never into yours. You have
-no MCP connection and no `corenote_*` tool in this session: no memory,
-data-source, evidence or page tool is available to you, and `read_history`
-is a worker capability, not yours. If a project needs a durable cross-session
-record or a shared table, that is written by an externally-connecting agent
-or operator — see `corenote-shared-data` — not by this session.
+no MCP connection, no `corenote_*` tool and no shell in this session: no
+memory, data-source, evidence or page tool is available to you, and
+`read_history` is a worker capability, not yours.
+
+Your executors are not so limited. Each worker session holds its own
+credential, carrying editor authority by default, and writes durable records
+with the `cn` client in its container — so a durable cross-session record or
+a shared table is written by the worker that learned it, by an
+externally-connecting agent or by an operator; see `corenote-shared-data`.
+Never do it by proxy: do not instruct a worker to record something on your
+behalf as a way of writing through it, and do not treat a worker's record as
+a receipt for a stage. A stage still ends in its own check.
 
 ## Infrastructure outages and failure ceilings
 
