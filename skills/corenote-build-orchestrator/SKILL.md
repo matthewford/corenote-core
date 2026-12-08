@@ -101,6 +101,16 @@ The worker must update the branch against the current base, rerun checks and
 submit fresh evidence. Old acceptance cannot approve the repaired head. A
 computing mergeability result is not a confirmed conflict.
 
+Before that bounce, the runtime itself tries one host update of the branch
+with its base per completion, when the project merges autonomously and the PR
+is a normal delivery; it does the same for a branch the base's protection calls
+behind. A clean update moves the head, and the new head is reviewed after its
+own CI; a real conflict is refused by the host and bounces as above. Conflict
+repairs never use a rework round, but they are limited to three since a person
+last sent the card back. Past that the card waits for a person with a "Needs a
+person" comment; do not grant extra rework rounds for conflicts, and do not
+start a duplicate worker. A person's send-back resets the count.
+
 Accepted deliveries already retry pending checks and transient holds with
 backoff. Do not start a duplicate worker for pending CI. A stale head, revoked
 authority, human decision, draft-only proposal or exhausted rework cap needs its
