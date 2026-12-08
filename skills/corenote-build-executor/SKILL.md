@@ -7,7 +7,7 @@ description: >
   tracker with this session's own credential, but you never merge and never
   review your own card. Use when an orchestrator session hands you one
   card's implementation.
-version: 1.8.0
+version: 1.9.0
 internal: true
 ---
 
@@ -241,7 +241,15 @@ orchestrator and stop the dependent work.
    the card reference. Prep refactors come before the feature that
    uses them. Push the branch after each small commit. A commit that
    stays only in the container is not saved work. Do not batch the
-   whole task into one push at the end.
+   whole task into one push at the end. Keep every commit individually
+   reviewable, because the independent verifier reviews a large pull
+   request one commit at a time: keep each commit under about 400 KiB
+   of non-generated diff, and put generated and lock files in their own
+   `chore: regenerate` commit or with the source change that produced
+   them. A single commit over that size is sent back with "split this
+   commit" and its sha; more than 30 worker commits is sent back with a
+   request to squash into at most 30 atomic commits. Never squash a
+   large pull request into one commit to make it reviewable.
 4. **Build and test in-container.** Use the repo's own scripts and test
    lanes as your handoff prescribes — the in-container PostgreSQL and
    the workerd run path are the real gates; a reference-model test alone
