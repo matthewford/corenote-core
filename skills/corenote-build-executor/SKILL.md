@@ -7,7 +7,7 @@ description: >
   tracker with this session's own credential, but you never merge and never
   review your own card. Use when an orchestrator session hands you one
   card's implementation.
-version: 1.7.0
+version: 1.8.0
 internal: true
 ---
 
@@ -70,6 +70,48 @@ provided, inspect its final exit code, and do not relaunch the same command.
 An explicitly assigned rework may continue on its supplied branch and head.
 After any further edits, run the affected tests again before submission.
 An `exec` success alone is not the `run_tests` evidence required for publication.
+
+## Tool limits and refusal loops
+
+The supervised tools enforce fixed limits, and a refusal names the limit and
+the next step in its message. Stay inside them instead of guessing:
+
+- **`exec` command size.** One command holds at most 24,000 characters. A
+  long heredoc that writes a whole source file is refused as too long.
+  Write files with `create_file`, or append in several short `exec` calls.
+- **`create_file`, `edit_file`, `read_file` paths.** Only repository-relative
+  paths inside this task's checkout. `/tmp/...`, `$HOME/...` and anything
+  under `.git` are refused.
+- **`edit_file` file size.** The file must be at most 128 KiB. Above that,
+  do not rewrite the whole file: make the change with one short `exec`
+  command such as a `python3 -c` string replacement, `perl -0pi -e`,
+  `sed -i`, or `git apply` of a small patch, then read the changed lines
+  to confirm.
+- **Stale hash.** An `edit_file` hash or version conflict means the file
+  changed since you read it. `read_file` the path again and retry with the
+  current `sha256`.
+- **Ids.** The card issue key is in your task prompt and the workspace and
+  project UUIDs are in its Tracker ids line. `read_history` with
+  `operation card` returns the card and its comments. Never print the
+  environment or read a credential store to find an id; that command is
+  refused.
+- **A refused call.** Never repeat it with identical arguments. Change the
+  command, path or text as the refusal message says.
+
+Keep each `create_file` or `exec` call to about 150 lines so one reply stays
+well inside the model output limit; a reply cut at that limit loses its
+content and costs a recovery. Build a large file from several `create_file`
+or small `edit_file` calls.
+
+For the acceptance comment, write it to a file in the checkout root with
+`create_file` and post it from there, so the text never has to fit one
+command:
+
+```sh
+cn tasks comment ISSUE_KEY --body-file acceptance-comment.md   # long comment
+cn tasks comment ISSUE_KEY --body "…"                          # short comment
+rm acceptance-comment.md                                      # before propose_pr
+```
 
 ## What you can and cannot reach
 
