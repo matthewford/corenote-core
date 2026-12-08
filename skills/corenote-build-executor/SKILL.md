@@ -7,7 +7,7 @@ description: >
   tracker with this session's own credential, but you never merge and never
   review your own card. Use when an orchestrator session hands you one
   card's implementation.
-version: 1.9.0
+version: 1.10.0
 internal: true
 ---
 
@@ -76,9 +76,14 @@ An `exec` success alone is not the `run_tests` evidence required for publication
 The supervised tools enforce fixed limits, and a refusal names the limit and
 the next step in its message. Stay inside them instead of guessing:
 
-- **`exec` command size.** One command holds at most 24,000 characters. A
+- **`exec` command size.** One command holds at most 64,000 characters. A
   long heredoc that writes a whole source file is refused as too long.
   Write files with `create_file`, or append in several short `exec` calls.
+- **Command output.** `exec` and `run_tests` show the last 64,000
+  characters of each stream. When the receipt says the output was longer,
+  the whole output is saved under `.corenote-scratch/exec-output/`: grep
+  it or read the lines you need with `sed -n` in one `exec`, instead of
+  rerunning the command.
 - **`create_file`, `edit_file`, `read_file` paths.** Only repository-relative
   paths inside this task's checkout. `/tmp/...`, `$HOME/...` and anything
   under `.git` are refused.
@@ -103,14 +108,16 @@ well inside the model output limit; a reply cut at that limit loses its
 content and costs a recovery. Build a large file from several `create_file`
 or small `edit_file` calls.
 
-For the acceptance comment, write it to a file in the checkout root with
-`create_file` and post it from there, so the text never has to fit one
+For a draft that is not part of the change, such as a long card comment,
+use the reserved directory `.corenote-scratch/` at the checkout root and
+nowhere else. The checkout excludes it from git, so it never enters a
+proposal and you need not delete it. Keep a real change out of it. Post
+the acceptance comment from there, so the text never has to fit one
 command:
 
 ```sh
-cn tasks comment ISSUE_KEY --body-file acceptance-comment.md   # long comment
-cn tasks comment ISSUE_KEY --body "…"                          # short comment
-rm acceptance-comment.md                                      # before propose_pr
+cn tasks comment ISSUE_KEY --body-file .corenote-scratch/comment.md   # long comment
+cn tasks comment ISSUE_KEY --body "…"                                  # short comment
 ```
 
 ## What you can and cannot reach
