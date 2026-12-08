@@ -7,7 +7,7 @@ description: >
   tracker with this session's own credential, but you never merge and never
   review your own card. Use when an orchestrator session hands you one
   card's implementation.
-version: 1.10.0
+version: 1.11.0
 internal: true
 ---
 
@@ -81,17 +81,23 @@ the next step in its message. Stay inside them instead of guessing:
   Write files with `create_file`, or append in several short `exec` calls.
 - **Command output.** `exec` and `run_tests` show the last 64,000
   characters of each stream. When the receipt says the output was longer,
-  the whole output is saved under `.corenote-scratch/exec-output/`: grep
-  it or read the lines you need with `sed -n` in one `exec`, instead of
-  rerunning the command.
+  the whole output is saved under `.corenote-scratch/exec-output/`: page
+  through it with `read_file` (`offset` continues from `next_offset`) or
+  grep it in one `exec`, instead of rerunning the command.
 - **`create_file`, `edit_file`, `read_file` paths.** Only repository-relative
   paths inside this task's checkout. `/tmp/...`, `$HOME/...` and anything
   under `.git` are refused.
-- **`edit_file` file size.** The file must be at most 128 KiB. Above that,
-  do not rewrite the whole file: make the change with one short `exec`
-  command such as a `python3 -c` string replacement, `perl -0pi -e`,
-  `sed -i`, or `git apply` of a small patch, then read the changed lines
-  to confirm.
+- **`read_file` pages.** A read returns one page of at most 32,000 bytes
+  with the file's `sha256`, its total bytes and `next_offset`. To continue,
+  call again with `offset` set to `next_offset` and `expected_sha256` set to
+  that `sha256`.
+- **`edit_file` matches and file size.** `old_text` must match exactly one
+  place. When it matches more than once, add `start_line` and `end_line`
+  (1-based, inclusive) naming the lines to replace, with `old_text` those
+  lines. The file may be up to 2 MiB. Above that, do not rewrite the whole
+  file: make the change with one short `exec` command such as a `python3 -c`
+  string replacement, `perl -0pi -e`, `sed -i`, or `git apply` of a small
+  patch, then read the changed lines to confirm.
 - **Stale hash.** An `edit_file` hash or version conflict means the file
   changed since you read it. `read_file` the path again and retry with the
   current `sha256`.
