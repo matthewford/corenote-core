@@ -7,7 +7,7 @@ description: >
   task comments for progress. Includes a recall recipe, provenance rules, the
   MCP and CLI (cn) equivalents, and what must never be stored. Use when an
   agent wonders where to save or look up a fact, a table, a file or a lesson.
-version: 1.0.0
+version: 1.1.0
 ---
 
 # Corenote shared data: what to store where
@@ -30,19 +30,39 @@ agent connecting externally (Claude Code, Codex, Cursor, a script using
 `cn`) or for a human operator. Both paths run the same server checks;
 neither is broader than your connection's grants.
 
-A hosted Corenote worker or orchestrator session cannot use any of
-this: it runs with a fixed tool list, no MCP and no `cn`. The memory,
-evidence, data-source and page operations below are for an external
-agent or operator, not for a worker or an orchestrator session. If you
-are a worker, what you want kept goes in your commits, your PR
-description and the evidence you submit (see `corenote-build-executor`).
-If you are the orchestrator, see `corenote-build-orchestrator` for the
-recall you actually have.
+Your own authority is the `role` the server reports for your
+workspace — `reader`, `commenter`, `editor`, `manager` or `admin`:
+
+```sh
+cn workspaces list --json
+```
+
+Read it rather than assuming it, because it is set per connection and
+can be narrowed per project.
+
+A **hosted worker session** has no MCP connection, and the `cn` in its
+shell is a small injected client rather than the full CLI — but that
+client is authenticated as the worker's own session and by default
+carries Editor, so a worker can comment, file follow-up tasks, write
+memory records, create data sources and upsert rows, and create and
+patch pages. It is not the full CLI: a worker uses only the injected
+client's verbs, listed with examples in `corenote-build-executor`. An administrator can lower a worker's default to Commenter or
+Reader. What a worker never gets at any role: members, access rules,
+billing, secrets, workspace or project settings, approvals, reviewing
+or giving a verdict on any card, evidence on another card, and deleting
+content it did not create.
+
+A **hosted orchestrator session** has neither MCP nor `cn`; see
+`corenote-build-orchestrator` for the recall it actually has.
 
 Authority is your workspace role, derived by the server — never from a
 request body. Reading needs Reader. Commenting needs Commenter.
 Creating or editing a record, a data source, a row or a shared
 namespace needs Editor. Inspecting or changing row access needs Manager.
+A write attempted above your role is refused, never silently dropped:
+treat the refusal as the answer, say in the task thread what you would
+have written, and carry on — never retry it with another principal's
+credentials.
 
 ## The decision table
 
@@ -310,6 +330,24 @@ When you start work on a project, recall before you act:
 Then check what you recalled against the current code and the current
 task before relying on it. A memory is a claim about the past.
 
+**Close the loop before you finish.** Recall only pays off if someone
+writes it. When you learned something a later agent on a different card
+would otherwise rediscover — a decision and why, a failure mode, a fact
+about the environment — put one record in the project's shared
+namespace, with the card and the change it was learned on in `data`:
+
+```sh
+cn memory ns list --json
+cn memory put --namespace NAMESPACE_ID --key lease-renew-after-expiry \
+  --kind decision --data '{"card":"PROJECT-482","pr":"owner/repo#931"}' \
+  --text "Renewal after expiry is refused by design; the executor re-claims instead."
+```
+
+One record per lesson, not one per step, and always with the link back,
+so the next agent can open what you cite. If the write is refused,
+leave the same text as a comment on the card and say the record was
+refused.
+
 ## Provenance rules
 
 A record nobody can trace back to its source is a rumour.
@@ -354,9 +392,10 @@ A record nobody can trace back to its source is a rumour.
 - **Do not put a file in a comment, a record or a row.** Page
   attachments are the only file store.
 - **Do not write to a namespace, source or page you were not
-  granted.** `forbidden` means your connection lacks a grant: report
-  what you need and stop. Never route around it with another
-  principal's credentials.
+  granted.** `forbidden` means your connection lacks a grant, and
+  `runtime_session_action_forbidden` means a hosted session may never
+  take that action at any role. Either way: report what you need and
+  stop. Never route around it with another principal's credentials.
 - **Do not skip the context receipt** on a mutation because it
   succeeded without one last time.
 

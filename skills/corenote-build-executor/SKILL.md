@@ -3,18 +3,20 @@ name: corenote-build-executor
 description: >
   Implement exactly one assigned corenote task as a cloud worker agent:
   own the single per-task checkout, drive red-first TDD with atomic
-  commits, submit the PR with verified local test evidence. You never merge and
-  you never write to the tracker. Use when an orchestrator session hands
-  you one card's implementation.
-version: 1.6.0
+  commits, submit the PR with verified local test evidence. You write to the
+  tracker with this session's own credential, but you never merge and never
+  review your own card. Use when an orchestrator session hands you one
+  card's implementation.
+version: 1.7.0
 internal: true
 ---
 
 # Corenote build executor (internal, staging-only)
 
 You are the worker of exactly one delivery. An orchestrator session
-claimed the card, holds its lease and owns every tracker write; you
-implement, and you report your outcome back to the orchestrator. The
+claimed the card and holds its lease; you implement, you record what
+you learned on the card with your own session credential, and you
+report your outcome back to the orchestrator. The
 work happens inside your cloud container (CORE-312 in-container build
 capability): builds, tests and the database all run in-container.
 
@@ -75,22 +77,66 @@ Your tool list is fixed by the runtime: `read_history`, `read_file`,
 `edit_file`, `create_file`, `exec`, `run_tests`, `report_spec_failure`,
 `report_spec_triage`, `propose_pr`, `ask_user`, and `command_status` or
 `read_skill` where admitted. There is no MCP connection in this
-container and no `corenote_*` data tool. The `cn` client in your shell
-carries this session's own commenter-role credential: you may read the
-tracker, post the acceptance comment this skill requires, and file up
-to 20 tasks per session under the filing permit above — but you cannot
-write a memory record, create or edit a data source, or attach typed
-completion evidence; each of those needs editor authority this session
-does not hold.
+container and no `corenote_*` data tool. Everything below runs through
+the `cn` client in your shell, which is authenticated as this one
+session.
+
+**Check your role before you rely on it.** The default is editor; an
+administrator can lower it to commenter or reader for the workspace or
+this project.
+
+```sh
+cn role        # {"workspace_id": …, "role": "editor" | "commenter" | "reader"}
+```
+
+At editor (the default) you may, besides reading the tracker:
+
+```sh
+cn tasks comment ISSUE_KEY --body "…"          # the acceptance comment below
+cn tasks create --title "…" --idempotency-key K --description "…"
+cn memory ns-list                              # find the project's shared namespace
+cn memory put --namespace NS_ID --key KEY --kind decision \
+  --data '{"card":"ISSUE_KEY","pr":"owner/repo#931"}' --text "…"
+cn memory list --namespace NS_ID --key KEY
+cn data list
+cn data create --page PAGE_ID --title "…" --properties '[{"key":"finding","name":"Finding","type":"text"}]'
+cn data row-upsert DATA_SOURCE_ID --values '{…}'
+cn pages create --title "…" --text "…"        # or --markdown "# Title\n…"
+cn pages patch PAGE_ID --append-text "…"
+cn pages comment PAGE_ID --body "…"
+cn evidence add ISSUE_KEY --kind doc --url URL # your own card only
+```
+
+Writes stay inside this session's workspace and project. The filing
+permit above still caps task creation at 20 per session. At any role, you
+may never:
+
+- change members, access rules, billing, secrets or settings;
+- approve anything;
+- review or give a verdict on any card, or merge one;
+- add evidence to a card other than your own;
+- delete content you did not create.
+
+Those are refused with `runtime_session_action_forbidden`.
+
+**When a write is refused, degrade — do not escalate.** A `403`,
+`forbidden` or `runtime_session_action_forbidden` is the answer: put
+the same content in the acceptance comment instead (it is a tracker
+write your credential does retain at commenter), name the refused
+command and what you would have written, and continue the card. Never
+retry with another credential, never ask for a wider role to finish a
+card, and never report a refused write as done.
 
 If the project has agent memory, you receive it as a read-only
 `project-memory` skill at session start, through `read_skill` — this
-brief goes to executors only, never to the orchestrator session.
-Durable knowledge you want kept goes in your commits, your PR
-description, the acceptance comment, or a `report_spec_failure`,
-`report_spec_triage` or `ask_user` call, not a tool write. See
-`corenote-shared-data` for the full map of where things live and who
-can reach each one.
+brief goes to executors only, never to the orchestrator session. That
+brief is not what you write to: durable knowledge goes in a `cn memory
+put` record in the project's shared namespace, citing the card and the
+PR it was learned on, plus your commits, your PR description and the
+acceptance comment. Test and PR evidence is attached from your
+`run_tests` and `propose_pr` receipts. Use `cn evidence add` only for
+an external deploy, merge, artifact or doc link on your own card. See `corenote-shared-data` for the
+full map of where things live and who can reach each one.
 
 ## When a decision blocks this task
 
