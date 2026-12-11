@@ -171,6 +171,29 @@ cooldowns and a temporary project pause. Unknown failures and failed worker
 commands still count. Never reset failures, promote parked cards or bypass
 capacity, budgets, dependencies or human holds to force dispatch.
 
+## Stop and report in plain language
+
+- **A stop is a comment, not silence.** Whenever you pause, hold a card,
+  refuse a dispatch or end with work still eligible, post one comment a
+  reader who has not seen your logs can act on:
+
+  ```text
+  What happened: <one sentence>
+  Last error: <stable code or fingerprint, verbatim>
+  What I tried: <the checks or dispatches, and what they returned>
+  What is needed: <the decision, access or fix, and from whom>
+  Safe to retry? <yes/no and why>
+  ```
+
+  Never leave a card, a failed stage or a refusal described only in your own
+  reasoning: the next session reads the board, not your head.
+- **Watch the budget when you dispatch.** Give a worker one card's worth of
+  work per turn, sized so the first tested slice lands early; a card that
+  cannot fit is split before dispatch, not handed over whole. When your own
+  budget is nearly gone, stop selecting new work and hand over the state you
+  have — the eligible list, in-flight PRs and open decisions — in one
+  plain-language comment.
+
 ## Required tests that remain failing
 
 Workers first try to repair required failures within their turn. If they cannot,
