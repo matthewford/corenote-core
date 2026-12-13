@@ -1,7 +1,7 @@
 ---
 name: repo-conventions
 description: Follow the repository's branch, commit and test conventions within the tools and authority available to this run.
-version: 1.2.0
+version: 1.3.0
 ---
 
 # Repository conventions
@@ -24,6 +24,14 @@ or documentation in separate commits. Preserve unrelated changes.
 Do not add `[ci skip]` to a delivery that requires CI evidence. A docs-only
 change still needs the repository's required checks before acceptance.
 Never turn a pending or skipped check into a successful receipt.
+
+## Source file size
+
+Treat 2,000 lines as a soft target for hand-written source files. When a
+file you are changing approaches or exceeds that size, extract a cohesive
+responsibility into a named module if it makes the code easier to follow.
+Preserve public interfaces and run the affected tests. Keep a file together
+when splitting it would obscure the behavior.
 
 ## Test the changed behavior
 
