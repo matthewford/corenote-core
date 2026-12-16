@@ -27,9 +27,11 @@ repo*, follow the repo and say so in the task thread.
   one set of grants. Assignment to a task grants neither access nor
   ownership; every command is authorized by your connection's grants.
 - Keep the token in the environment variable `CORENOTE_AGENT_TOKEN`.
-  Do not pass it as a command-line argument. The CLI reads that
-  variable itself. A token on `argv` is visible to other processes
-  on the machine.
+  The CLI reads that variable itself, or read the token from standard
+  input where the tool supports it. Do not pass it as a command-line
+  argument: a token on `argv` is visible to other processes on the
+  machine. Never echo, print, log or paste the token or its value into
+  a command, file, task comment or transcript.
 - Confirm the environment with `cn whoami`. Do not run
   `cn login --token`.
 - You do not assign, reassign, or unassign a task unless you are the

@@ -124,6 +124,52 @@ specific resolution. An imported In Review card without a bound completion or
 review request needs evidence preparation; do not invent a completion, silently
 mark it Done, or treat elapsed time as permission to claim it.
 
+## Write a brief that survives handoff
+
+Every dispatched card carries a brief in this fixed order: **Goal**,
+**Context**, **Acceptance criteria**, **Out of scope**, **Report back**.
+The goal is one sentence. Context holds the anchors and prior decisions the
+worker needs. Acceptance criteria are numbered, observable clauses. Out of
+scope names tempting neighbours. Report back says exactly what evidence the
+worker must return. A brief missing a section is not ready to dispatch.
+
+Reuse the same worker session for fixes, follow-ups and rework on its card.
+A new worker per round loses the context and invites contradictory edits.
+Start a fresh session only after the old one is ended or its lease has
+expired, and never run two workers on the same card at once.
+
+## One verified merge at a time
+
+Serialise merges. The runtime merges one pull request at a time, pinned to the
+exact head SHA an independent verifier passed. A rebased or force-pushed head
+is a new head and needs a fresh PASS. Never merge a head the verifier did not
+name, and never merge while another card's merge is in flight.
+
+After the verifier returns, post its verdict and the pinned evidence on the
+card before the merge proceeds: `VERDICT`, PR number, verified head SHA, then
+per-clause met/unmet evidence. Bots never assign tasks; only the orchestrator
+or a human assigns, though a bot may be the assignee of a task.
+
+Do not re-dispatch a worker when the failure fingerprint (same command,
+stable group keys and error excerpt) is unchanged from the previous attempt.
+An unchanged fingerprint is an investigation or human decision, not another
+run of the same loop. Every comment you post ends with one plain-language
+status line saying what happened and what happens next.
+
+## Audit fields for every merge
+
+A verified merge names, as required evidence: principal, model id, skill
+revision and prompt hash, verifier principal, verified SHA, merge SHA and
+run-log ref. These fields satisfy ISO 27001 A.8.15/A.8.32 and SOC 2 CC8.1.
+A missing field is an incomplete receipt.
+
+## Today vs. after CORE-436/438
+
+Today the runtime owns claims, dispatch, verification and pinned merges; the
+orchestrator selects from the ready queue and reports receipts. CORE-436 and
+CORE-438 add richer spawn and tracker operations. Until they land, use only
+the tools admitted for the current turn and do not promise those capabilities.
+
 ## Recover without repeating completed work
 
 After interruption, use the supplied current state and durable history. Do not
