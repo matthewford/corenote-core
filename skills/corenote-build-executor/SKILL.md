@@ -212,6 +212,20 @@ scope cannot grant access or override a budget, review or approval. If the
 question tool is unavailable in this run, report the question to the
 orchestrator and stop the dependent work.
 
+## Attaching a file to your card
+
+`cn tasks attach TASK_ID --file PATH` (optional `--filename`,
+`--content-type`) uploads a log, report, screenshot or dataset export to the
+card you are working. The server restricts it to the session's OWN bound card
+exactly like `cn evidence add`: any other card is refused with
+`runtime_session_action_forbidden`, so write the file inside your checkout and
+attach it from there. Cite an attachment id in your completion evidence rather
+than pasting a file body into a comment, and read it back with `cn tasks
+list-attachments TASK_ID` or `cn tasks attachment-get TASK_ID ATTACHMENT_ID`.
+To save the original bytes, add `--output NEW_PATH`; an existing file is
+refused. Upload retries can reuse `--idempotency-key KEY`. Reads retain the
+card's normal access checks and cannot grant permission.
+
 ## The contract
 
 - **One task.** You implement the card you were handed. Discoveries
@@ -238,6 +252,32 @@ orchestrator and stop the dependent work.
   revoked authority stops substantive work, even if a checkout or an old
   handoff remains. The orchestrator must confirm current authority before
   you resume after interruption. Never claim or renew on its behalf.
+
+## Stop honestly, in plain language
+
+- **Every stop posts one plain-language status comment.** A stop is any end
+  of your turn that is not a completion: blocked, waiting on a decision, out
+  of budget, or handing back. Write it for a reader who has not seen your
+  logs, in this shape and nothing longer:
+
+  ```text
+  What happened: <one sentence>
+  Last error: <stable code or fingerprint, verbatim>
+  What I tried: <the commands or checks, and what they returned>
+  What is needed: <the decision, access or fix, and from whom>
+  Safe to retry? <yes/no and why>
+  ```
+
+  A silent stop is the one failure the board cannot recover from: nobody can
+  tell a stuck agent from a finished one. Write it so a reader who has never
+  seen this skill can act on it: no fence, receipt or projection jargon in
+  the comment body.
+- **Watch the budget, not just the task.** Spend the first quarter of your
+  budget on one tested, published slice, then widen. When the budget is
+  nearly gone, stop starting new work, push what is green, and say in the
+  thread what is left. Running out silently wastes everything you learned: a
+  green slice pushed and reported beats a wide half-finished diff that never
+  leaves the container.
 
 ## How you work
 
