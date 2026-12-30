@@ -7,7 +7,7 @@ description: >
   task comments for progress. Includes a recall recipe, provenance rules, the
   MCP and CLI (cn) equivalents, and what must never be stored. Use when an
   agent wonders where to save or look up a fact, a table, a file or a lesson.
-version: 1.1.0
+version: 1.2.0
 ---
 
 # Corenote shared data: what to store where
@@ -72,7 +72,7 @@ credentials.
 | Proof that a completion is real: a PR, run-log ids, a preview, the requester's confirmation | **Typed task evidence** | `corenote_task_evidence_attach`, `corenote_task_evidence_list` | none (MCP or REST only) | Bound to one completion, immutable once the task is Done; the reviewer |
 | Structured rows several agents and humans read and filter: findings, inventories, run results | **Data source** (typed database) | `corenote_database_schema_put`, `corenote_database_query`, `corenote_data_source_row_upsert`, `corenote_data_source_row_list`, `corenote_data_source_row_delete` | `cn data-sources` | As long as the source exists; per-row access via grants and rules |
 | A narrative document people edit and link: an ADR, a runbook, a design note | **Page** | `corenote_page_create`, `corenote_page_patch`, `corenote_search` | `cn pages new`, `cn pages patch`, `cn search` | Revisioned; whoever can read the page |
-| A file (screenshot, log, spreadsheet) | **Page attachment** | none (REST only) | none (REST only) | Bound to one page; whoever can read that page |
+| A file (screenshot, log, spreadsheet) | **Attachment** (page or card) | `corenote_task_attachment_put`, `corenote_task_attachment_list`, `corenote_task_attachment_get` | `cn tasks attach`, `cn tasks list-attachments` | Bound to one page or card; whoever can read it; a card attachment goes with the card |
 | Progress, a plan, a discovery, a question on the work | **Task comment** | `corenote_task_comment`, `corenote_task_comments_list` | `cn tasks comment`, `cn tasks comments` | The task's life; the next agent reads it before claiming |
 
 Quick tests when you are unsure:
@@ -82,7 +82,8 @@ Quick tests when you are unsure:
 - **Will someone filter, sort or count it?** Data source.
 - **Will a human read it top to bottom?** Page.
 - **Is it about this task, right now?** Comment.
-- **Is it a file?** Page attachment, on a page that explains it.
+- **Is it a file?** Task attachment when it belongs to this card; a page
+  attachment when it explains a document.
 
 ## Memory records
 
@@ -288,12 +289,30 @@ are created with `corenote_page_create` or `cn pages new --title T`,
 edited with bounded patches (`corenote-page-editing`), and found with
 `corenote_search` or `cn search "query"`.
 
-Files are **page attachments**: binary uploads bound to one page, over
-REST (`POST /api/pages/{id}/attachments` to upload,
-`GET /api/pages/{id}/attachments` to list). There is no MCP tool and no
-`cn` verb for them, and there are no task or card attachments: a task
-comment cannot carry a file. To share a file, put it on a page and link
-the page from the task.
+Files are **attachments**: quarantined binary uploads in one object store,
+bound either to a page or to a task card and reachable only through that
+page's or card's own access rules.
+
+- **Page attachments** — `POST /api/pages/{id}/attachments` to upload,
+  `GET /api/pages/{id}/attachments` to list. No MCP tool and no `cn` verb
+  yet.
+- **Task (card) attachments** — a log, report, screenshot or dataset export
+  that belongs to the card rather than to a document: `POST` and `GET
+  /api/tasks/{id}/attachments`, `GET
+  /api/tasks/{id}/attachments/{attachment_id}/meta`, `DELETE` on the same
+  collection, plus the download and gate routes under it. MCP:
+  `corenote_task_attachment_put`, `corenote_task_attachment_list`,
+  `corenote_task_attachment_get`. CLI: `cn tasks attach TASK_ID --file
+  PATH`, `cn tasks list-attachments TASK_ID`, `cn tasks attachment-get
+  TASK_ID ATTACHMENT_ID`. Uploads pass the same size cap
+  (`ATTACHMENT_MAX_BYTES`, default 10 MiB) and scan gate as page
+  attachments, are bound to the task with tenant RLS (a cross-tenant id is
+  a non-disclosing 404), and follow the card's retention: they go when the
+  card goes. A completion's typed evidence can cite an attachment id in its
+  run-log refs instead of pasting a file body.
+
+A task comment still cannot carry a file. Put the file on the card — or on
+a page when the file explains a document — and reference it by id.
 
 A page also shows up in search, which makes it the only one of these
 stores that a human finds without knowing it exists.
