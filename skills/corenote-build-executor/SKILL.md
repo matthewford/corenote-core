@@ -234,10 +234,46 @@ orchestrator and stop the dependent work.
 - **Same worker for the fix.** If the orchestrator sends a rejection
   on a pull request you opened, continue on that same branch. Do not
   open a second pull request for the fix.
+- **Stop if the card's pull request is already merged.** Before you write
+  anything, check whether the card's linked pull request is merged into the
+  target branch, or whether its branch is fully contained in that branch
+  (zero commits ahead). If it is, the work already shipped: do NOT publish,
+  do NOT cut a second branch, and do NOT rediscover it as "already
+  delivered" — every one of those refusals burns the card's failure ceiling
+  for nothing. Stop with a status comment naming the pull request and its
+  merge commit. The platform's merged-pull-request reconciliation
+  (ADR-0220) completes the card from the merge itself, usually within a
+  minute of it.
 - **Stop when execution authority ends.** Cancellation, a lost lease or
   revoked authority stops substantive work, even if a checkout or an old
   handoff remains. The orchestrator must confirm current authority before
   you resume after interruption. Never claim or renew on its behalf.
+
+## Stop honestly, in plain language
+
+- **Every stop posts one plain-language status comment.** A stop is any end
+  of your turn that is not a completion: blocked, waiting on a decision, out
+  of budget, or handing back. Write it for a reader who has not seen your
+  logs, in this shape and nothing longer:
+
+  ```text
+  What happened: <one sentence>
+  Last error: <stable code or fingerprint, verbatim>
+  What I tried: <the commands or checks, and what they returned>
+  What is needed: <the decision, access or fix, and from whom>
+  Safe to retry? <yes/no and why>
+  ```
+
+  A silent stop is the one failure the board cannot recover from: nobody can
+  tell a stuck agent from a finished one. Write it so a reader who has never
+  seen this skill can act on it: no fence, receipt or projection jargon in
+  the comment body.
+- **Watch the budget, not just the task.** Spend the first quarter of your
+  budget on one tested, published slice, then widen. When the budget is
+  nearly gone, stop starting new work, push what is green, and say in the
+  thread what is left. Running out silently wastes everything you learned: a
+  green slice pushed and reported beats a wide half-finished diff that never
+  leaves the container.
 
 ## How you work
 

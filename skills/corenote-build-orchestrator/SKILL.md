@@ -63,6 +63,17 @@ empty queue does not prove that the timer stopped. Do not promise dispatch or
 claim that all work is complete. An unanswered question stays on its card until
 a matching authorized answer arrives.
 
+Never dispatch a card whose linked pull request is already merged into the
+target branch. The work shipped; a worker sent to it can only fail to publish
+onto a branch the target already contains, and each refusal spends the card's
+failure ceiling on work that is already delivered. The same holds for a card
+whose branch is zero commits ahead of the target. The platform's
+merged-pull-request reconciliation (ADR-0220) completes such a card from the
+merge itself, records who merged it and the merge commit on the card, and
+releases its dependents, so the right action is to skip it and pick the next
+card. If one is still not Done after a few minutes, report it — do not
+work around it by removing a blocking link or resetting failures.
+
 ## Understand the hosted delivery loop
 
 1. The planner selects an eligible card. The runtime takes a fresh fenced
@@ -170,6 +181,29 @@ failures; proven infrastructure failures without worker progress use task
 cooldowns and a temporary project pause. Unknown failures and failed worker
 commands still count. Never reset failures, promote parked cards or bypass
 capacity, budgets, dependencies or human holds to force dispatch.
+
+## Stop and report in plain language
+
+- **A stop is a comment, not silence.** Whenever you pause, hold a card,
+  refuse a dispatch or end with work still eligible, post one comment a
+  reader who has not seen your logs can act on:
+
+  ```text
+  What happened: <one sentence>
+  Last error: <stable code or fingerprint, verbatim>
+  What I tried: <the checks or dispatches, and what they returned>
+  What is needed: <the decision, access or fix, and from whom>
+  Safe to retry? <yes/no and why>
+  ```
+
+  Never leave a card, a failed stage or a refusal described only in your own
+  reasoning: the next session reads the board, not your head.
+- **Watch the budget when you dispatch.** Give a worker one card's worth of
+  work per turn, sized so the first tested slice lands early; a card that
+  cannot fit is split before dispatch, not handed over whole. When your own
+  budget is nearly gone, stop selecting new work and hand over the state you
+  have — the eligible list, in-flight PRs and open decisions — in one
+  plain-language comment.
 
 ## Required tests that remain failing
 
