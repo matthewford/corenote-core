@@ -248,6 +248,16 @@ card's normal access checks and cannot grant permission.
 - **Same worker for the fix.** If the orchestrator sends a rejection
   on a pull request you opened, continue on that same branch. Do not
   open a second pull request for the fix.
+- **Stop if the card's pull request is already merged.** Before you write
+  anything, check whether the card's linked pull request is merged into the
+  target branch, or whether its branch is fully contained in that branch
+  (zero commits ahead). If it is, the work already shipped: do NOT publish,
+  do NOT cut a second branch, and do NOT rediscover it as "already
+  delivered" — every one of those refusals burns the card's failure ceiling
+  for nothing. Stop with a status comment naming the pull request and its
+  merge commit. The platform's merged-pull-request reconciliation
+  (ADR-0220) completes the card from the merge itself, usually within a
+  minute of it.
 - **Stop when execution authority ends.** Cancellation, a lost lease or
   revoked authority stops substantive work, even if a checkout or an old
   handoff remains. The orchestrator must confirm current authority before

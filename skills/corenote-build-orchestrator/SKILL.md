@@ -63,6 +63,17 @@ empty queue does not prove that the timer stopped. Do not promise dispatch or
 claim that all work is complete. An unanswered question stays on its card until
 a matching authorized answer arrives.
 
+Never dispatch a card whose linked pull request is already merged into the
+target branch. The work shipped; a worker sent to it can only fail to publish
+onto a branch the target already contains, and each refusal spends the card's
+failure ceiling on work that is already delivered. The same holds for a card
+whose branch is zero commits ahead of the target. The platform's
+merged-pull-request reconciliation (ADR-0220) completes such a card from the
+merge itself, records who merged it and the merge commit on the card, and
+releases its dependents, so the right action is to skip it and pick the next
+card. If one is still not Done after a few minutes, report it — do not
+work around it by removing a blocking link or resetting failures.
+
 ## Understand the hosted delivery loop
 
 1. The planner selects an eligible card. The runtime takes a fresh fenced
