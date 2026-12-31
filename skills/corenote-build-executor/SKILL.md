@@ -212,6 +212,40 @@ scope cannot grant access or override a budget, review or approval. If the
 question tool is unavailable in this run, report the question to the
 orchestrator and stop the dependent work.
 
+## Preflight before editing
+
+Start with preflight: read the card, the brief, the repository's `AGENTS.md`
+and the relevant anchors; confirm the checkout, branch and required tools.
+Do not edit before you can name the acceptance clauses you will satisfy.
+
+## Push small and often
+
+Make one logical commit per change, each leaving the tree working, and push
+the branch after every small commit. Do not batch the whole task into one
+push at the end.
+
+## Blocked, not looping
+
+If a required input, decision or gate is missing, report `blocked` with the
+concrete missing item and stop. Do not retry the same failing command, loop on
+an unchanged failure fingerprint, or guess around an unavailable credential.
+A blocked executor that reports honestly has succeeded at the protocol.
+
+## Report back format
+
+End every handoff in this fixed shape, in this order:
+
+- **PR**: number and URL, or `none` with the reason.
+- **Head**: the exact 40-character SHA submitted.
+- **Checks**: each gate with its run id or `not run` and why.
+- **Acceptance**: per clause, met/unmet and the file or test that proves it.
+- **Blocked**: what is missing, or `none`.
+- **Next action**: the one thing that should happen next.
+
+Include the audit fields the orchestrator requires: principal, model id, skill
+revision and prompt hash, verifier principal, verified SHA, merge SHA and
+run-log ref. Never include credentials or token material.
+
 ## The contract
 
 - **One task.** You implement the card you were handed. Discoveries
