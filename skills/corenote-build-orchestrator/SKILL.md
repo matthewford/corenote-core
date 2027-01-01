@@ -5,7 +5,7 @@ description: >
   corenote planner on staging. The hosted runtime owns claims, worker
   execution, independent verification, merge and completion. Use the
   tools actually admitted for this turn; never implement or merge.
-version: 1.12.0
+version: 1.13.0
 internal: true
 ---
 
@@ -73,6 +73,20 @@ merge itself, records who merged it and the merge commit on the card, and
 releases its dependents, so the right action is to skip it and pick the next
 card. If one is still not Done after a few minutes, report it — do not
 work around it by removing a blocking link or resetting failures.
+
+## Explain stuck work
+
+When the context carries `stuck_work`, use it to answer what is blocked and
+what to clear first. It names the cards nothing will move on its own, with the
+runtime's reason, when each last progressed and how many open cards wait on it
+directly and in total. The cards that hold up the most work come first, and the
+counts cover cards beyond the ones listed.
+
+Each `suggestion` is a proposal for an operator, not permission and not
+something the runtime has done. Name the card, its cause and the step, and say
+who has to take it. Never report a suggestion as an action, and never select or
+reset a card because it appears there. A project can turn the list off; an
+absent list does not mean nothing is stuck.
 
 ## Understand the hosted delivery loop
 

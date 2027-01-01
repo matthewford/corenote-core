@@ -212,6 +212,20 @@ scope cannot grant access or override a budget, review or approval. If the
 question tool is unavailable in this run, report the question to the
 orchestrator and stop the dependent work.
 
+## Attaching a file to your card
+
+`cn tasks attach TASK_ID --file PATH` (optional `--filename`,
+`--content-type`) uploads a log, report, screenshot or dataset export to the
+card you are working. The server restricts it to the session's OWN bound card
+exactly like `cn evidence add`: any other card is refused with
+`runtime_session_action_forbidden`, so write the file inside your checkout and
+attach it from there. Cite an attachment id in your completion evidence rather
+than pasting a file body into a comment, and read it back with `cn tasks
+list-attachments TASK_ID` or `cn tasks attachment-get TASK_ID ATTACHMENT_ID`.
+To save the original bytes, add `--output NEW_PATH`; an existing file is
+refused. Upload retries can reuse `--idempotency-key KEY`. Reads retain the
+card's normal access checks and cannot grant permission.
+
 ## The contract
 
 - **One task.** You implement the card you were handed. Discoveries
